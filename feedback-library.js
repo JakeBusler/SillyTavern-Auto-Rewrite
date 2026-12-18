@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APIS = { openai: '聊天补全', textgenerationwebui: '文本补全', kobold: 'Kobold', novel: 'NovelAI' };
+const APIS = { openai: 'Chat Completion', textgenerationwebui: 'Text Completion', kobold: 'Kobold', novel: 'NovelAI' };
 export const presetKey = preset => JSON.stringify([preset.api, preset.name]);
 export const entryId = () => globalThis.crypto?.randomUUID?.()
     ?? `feedback-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -9,7 +9,7 @@ export function normalizeEntry(input = {}) {
     const distinct = (items, key) => [...new Map(items.map(item => [key(item), item])).values()];
     return {
         id: typeof input.id === 'string' && input.id ? input.id : entryId(),
-        name: typeof input.name === 'string' ? input.name : '新修改意见',
+        name: typeof input.name === 'string' ? input.name : 'New Instructions',
         content: typeof input.content === 'string' ? input.content : '',
         enabled: input.enabled !== false,
         order: Number.isFinite(Number(input.order)) ? Math.max(-9999, Math.min(9999, Math.trunc(Number(input.order)))) : 3,
@@ -24,7 +24,7 @@ export function normalizeEntry(input = {}) {
     };
 }
 
-export function ensureFeedbackLibrary(settings, initialName = '常驻修改意见') {
+export function ensureFeedbackLibrary(settings, initialName = 'Always-on Instructions') {
     if (settings.feedbackLibraryVersion === 1 && Array.isArray(settings.feedbackEntries)) return false;
     const existing = Array.isArray(settings.feedbackEntries) ? settings.feedbackEntries : null;
     settings.feedbackEntries = existing ? existing.filter(item => item && typeof item === 'object').map(normalizeEntry)
@@ -57,13 +57,13 @@ export function bindingCatalog() {
         // Only offer the presets the user sees for their current writing API.
         // Inactive backends can contain bundled defaults unrelated to this setup.
         const names = ctx.getPresetManager?.(api)?.getAllPresets?.() ?? [];
-        for (const name of names) if (name) presets.push({ api, name, label: APIS[api] ?? '当前 API' });
+        for (const name of names) if (name) presets.push({ api, name, label: APIS[api] ?? 'Current API' });
     } catch { /* The selected API may not expose a preset manager. */ }
     const characters = (ctx.characters ?? []).filter(character => character?.avatar)
         .map(character => ({ avatar: character.avatar, name: character.name || character.avatar }));
     return { presets: [...new Map(presets.map(preset => [presetKey(preset), preset])).values()]
-        .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')),
-        characters: characters.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN')) };
+        .sort((a, b) => a.name.localeCompare(b.name, 'en')),
+        characters: characters.sort((a, b) => a.name.localeCompare(b.name, 'en')) };
 }
 
 export function sortedEntries(settings) {
@@ -72,17 +72,17 @@ export function sortedEntries(settings) {
 }
 
 export function matchEntry(entry, context) {
-    if (!entry.enabled) return { active: false, reason: '已停用' };
-    if (!entry.content.trim()) return { active: false, reason: '内容为空' };
-    if (entry.always) return { active: true, reason: '常驻' };
+    if (!entry.enabled) return { active: false, reason: 'Disabled' };
+    if (!entry.content.trim()) return { active: false, reason: 'Empty' };
+    if (entry.always) return { active: true, reason: 'Always on' };
     const preset = Boolean(context.preset && entry.presets.some(item => presetKey(item) === presetKey(context.preset)));
     const character = Boolean(context.character && entry.characters.some(item => item.avatar === context.character.avatar));
     const bound = entry.presets.length + entry.characters.length > 0;
     const active = bound && (entry.match === 'all'
         ? (!entry.presets.length || preset) && (!entry.characters.length || character)
         : preset || character);
-    return { active, reason: active ? preset && character ? '预设 + 角色' : preset ? '预设匹配' : '角色匹配'
-        : bound ? '未匹配' : '未绑定' };
+    return { active, reason: active ? preset && character ? 'Preset + character' : preset ? 'Preset match' : 'Character match'
+        : bound ? 'No match' : 'Unbound' };
 }
 
 export function composedFeedback(settings, context = bindingContext()) {

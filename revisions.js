@@ -87,7 +87,7 @@ export function markStaging(job) {
         const waiting = document.createElement('div');
         waiting.className = 'auto-rewrite-preview-waiting';
         waiting.setAttribute('role', 'status');
-        waiting.innerHTML = '<span class="auto-rewrite-preview-label">重写中 · 新版本</span><p>正在等待上游返回内容…</p>';
+        waiting.innerHTML = '<span class="auto-rewrite-preview-label">Rewriting · New version</span><p>Waiting for the response…</p>';
         const footer = block.querySelector(':scope > .auto-rewrite-footer, :scope > .auto-rewrite-actions');
         if (footer) footer.before(waiting); else block.append(waiting);
     }
@@ -144,7 +144,7 @@ function info(message) {
 
 export async function collapse(job, result) {
     const ctx = getContext();
-    if (!ownsTail(job, ctx)) throw new Error('聊天或原稿已变化，未覆盖新的聊天内容');
+    if (!ownsTail(job, ctx)) throw new Error('The chat or original reply has changed. No chat content was overwritten.');
     const original = structuredClone(job.original);
     const sourceSwipe = job.attempt.swipeId;
     if (!Array.isArray(original.swipes) || !original.swipes.length) original.swipes = [original.mes];
@@ -260,12 +260,12 @@ export function versionLink(reply) {
     const originalSwipe = record?.originalHash ? message.swipes.findIndex(text => fingerprint(text) === record.originalHash) : record?.originalSwipe;
     if (Number.isInteger(originalSwipe) && originalSwipe >= 0
         && originalSwipe < message.swipes.length && originalSwipe !== current) {
-        return { target: originalSwipe, label: '查看原稿', original: false };
+        return { target: originalSwipe, label: 'View original', original: false };
     }
     for (let i = message.swipes.length - 1; i >= 0; i--) {
         const item = message.swipe_info?.[i]?.extra?.[REVISION];
         const sameOriginal = item?.originalHash ? item.originalHash === fingerprint(message.swipes[current]) : item?.originalSwipe === current;
-        if (i !== current && item && sameOriginal) return { target: i, label: '返回重写版', original: true };
+        if (i !== current && item && sameOriginal) return { target: i, label: 'Return to rewrite', original: true };
     }
     return null;
 }

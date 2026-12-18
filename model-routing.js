@@ -42,16 +42,16 @@ export function createModelRouting() {
         const base = baseline();
         const settings = structuredClone(base);
         const profile = selection.profileId ? profiles().find(p => p.id === selection.profileId) : null;
-        if (selection.profileId && !profile) throw new Error('所选 API 配置已删除，请重新选择');
+        if (selection.profileId && !profile) throw new Error('The selected API configuration was deleted. Please select another one.');
         let secretId;
         if (profile) {
             const source = profileSource(profile);
-            if (!source || profile.mode !== 'cc') throw new Error('重写模型选择目前支持聊天补全 API 配置');
+            if (!source || profile.mode !== 'cc') throw new Error('Rewrite model selection currently supports Chat Completion API configurations.');
             const excluded = new Set(profile.exclude ?? []);
             let preset;
             if (profile.preset && !excluded.has('preset')) {
                 preset = getPresetManager('openai')?.getCompletionPresetByName(profile.preset);
-                if (!preset) throw new Error('该 API 配置引用的预设已删除，请先更新连接配置');
+                if (!preset) throw new Error('The preset referenced by this API configuration was deleted. Update the connection configuration first.');
                 for (const field of CONNECTION_FIELDS) {
                     if (Object.hasOwn(preset, field)) settings[field] = structuredClone(preset[field]);
                 }
@@ -71,7 +71,7 @@ export function createModelRouting() {
             }
             if (profile.proxy && !excluded.has('proxy')) {
                 const proxy = proxies.find(p => p.name === profile.proxy);
-                if (!proxy) throw new Error('该 API 配置引用的代理配置已删除');
+                if (!proxy) throw new Error('The proxy configuration referenced by this API configuration was deleted.');
                 settings.reverse_proxy = proxy.url ?? '';
                 settings.proxy_password = proxy.password ?? '';
             }
@@ -80,10 +80,10 @@ export function createModelRouting() {
         }
         const source = settings.chat_completion_source;
         const field = modelField(source);
-        if (!Object.hasOwn(base, field)) throw new Error('当前酒馆尚不支持此渠道的模型选择');
+        if (!Object.hasOwn(base, field)) throw new Error('This SillyTavern version does not support model selection for this provider.');
         if (selection.model?.trim()) settings[field] = selection.model.trim();
         const model = getChatCompletionModel(settings) || '';
-        return { settings, secretId, model, profile, source, label: profile?.name || '当前 API' };
+        return { settings, secretId, model, profile, source, label: profile?.name || 'Current API' };
     }
 
     function suggestions(target) {
@@ -211,20 +211,20 @@ export function createModelRouting() {
                 minimax_endpoint: s.minimax_endpoint, pollinations_endpoint: s.pollinations_endpoint,
                 zai_endpoint: s.zai_endpoint, workers_ai_account_id: s.workers_ai_account_id }),
         });
-        if (!response.ok) throw new Error(`读取模型列表失败（HTTP ${response.status}）`);
+        if (!response.ok) throw new Error(`Failed to load model list (HTTP ${response.status}).`);
         const data = await response.json();
-        if (data.error || !Array.isArray(data.data)) throw new Error('渠道未提供模型列表，可手动填写准确型号');
+        if (data.error || !Array.isArray(data.data)) throw new Error('This provider does not supply a model list. You can enter a model identifier manually.');
         const models = data.data.filter(m => typeof m.id === 'string').map(m => ({ id: m.id, label: m.name || m.id }));
         catalogs.set(catalogKey(target), models);
         return suggestions(target);
     }
 
     function acquire(selection, acceptsRequest) {
-        if (!selection.profileId && !selection.model?.trim()) return { release() {}, label: '当前 API / 当前模型' };
-        if (getContext().mainApi !== 'openai') throw new Error('选择重写模型需要使用聊天补全 API');
-        if (active) throw new Error('上一轮模型切换尚未结束');
+        if (!selection.profileId && !selection.model?.trim()) return { release() {}, label: 'Current API / current model' };
+        if (getContext().mainApi !== 'openai') throw new Error('Selecting a rewrite model requires the Chat Completion API.');
+        if (active) throw new Error('The previous model switch has not finished.');
         const target = targetFor(selection);
-        if (!target.model) throw new Error('请为所选 API 配置填写模型型号');
+        if (!target.model) throw new Error('Enter a model identifier for the selected API configuration.');
         const ctx = getContext();
         const live = ctx.chatCompletionSettings;
         const before = structuredClone(live);

@@ -5,7 +5,7 @@ import { backgroundDelay } from './background-scheduler.js';
 // Keep only its own fields in the transaction so other scripts retain their data.
 const FIELDS = ['initialized_lorebooks', 'stat_data', 'schema', 'display_data', 'delta_data'];
 const TRANSACTION = 'auto_rewrite_mvu';
-export const mvuFeedback = '\n\n【MVU 重写约定】本次是替换上一版正文，不是推进下一轮剧情。上一版的变量更新作废；当前提供的变量是本轮开始前的状态。请仍按原预设与角色卡格式要求在末尾保留变量更新块（如 <UpdateVariable> / <JSONPatch> 等），不要将其当作“正文之外的内容”省略；计算变量更新时只基于本轮开始前的状态，不要累加上一版的变化。';
+export const mvuFeedback = '\n\n[MVU rewrite instructions] This rewrite replaces the previous version; it does not advance the story to a new turn. Discard the previous version’s variable updates. The variables provided are the state from before this turn began. Keep the variable update block at the end in the format required by the current preset and character card (for example, <UpdateVariable> or <JSONPatch>); do not omit it as content outside the reply. Calculate updates only from the state at the start of this turn; do not accumulate changes from the previous version.';
 
 export function mvuBusy() {
     return Boolean(globalThis.Mvu?.isDuringExtraAnalysis?.());
@@ -15,10 +15,10 @@ export async function waitMvuWindow(readyAt, isCurrent) {
     // MVU drops receive events inside its 3-second leading-only throttle. Wait
     // before starting the second request so even a cached/short reply is parsed.
     while (Date.now() < readyAt || mvuBusy()) {
-        if (!isCurrent()) throw new Error('重写已取消或聊天已变化');
+        if (!isCurrent()) throw new Error('The rewrite was cancelled or the chat has changed.');
         await backgroundDelay(100);
     }
-    if (!isCurrent()) throw new Error('重写已取消或聊天已变化');
+    if (!isCurrent()) throw new Error('The rewrite was cancelled or the chat has changed.');
 }
 
 const activeData = message => message?.variables?.[message.swipe_id ?? 0];
@@ -72,8 +72,8 @@ export function prepareMvu(job) {
         // Preserve the existing snapshot on the rewritten swipe without blocking.
         baseline ??= pick(current);
     } else {
-        if (!baseline) throw new Error('找不到本轮开始前的 MVU 变量快照，已保留原稿；请先用 MVU 恢复历史楼层变量');
-        if (!isMvuData(current)) throw new Error('本轮 MVU 变量尚未写入，请等变量更新完成后再重写');
+        if (!baseline) throw new Error('Could not find an MVU variable snapshot from before this turn. The original was kept; restore historical message variables with MVU first.');
+        if (!isMvuData(current)) throw new Error('This turn’s MVU variables have not been written yet. Wait for the variable update to finish before rewriting.');
     }
     const transaction = {
         id: job.id, swipe: job.attempt.swipeId, active, original: pick(current), baseline,
@@ -101,7 +101,7 @@ export async function finishMvu(job, result, isCurrent) {
     if (!job.mvu) return;
     const preserveStopped = () => {
         if (!job.stopRequested) return false;
-        if (!isCurrent()) throw new Error('聊天已变化，未覆盖新的内容');
+        if (!isCurrent()) throw new Error('The chat has changed. No new content was overwritten.');
         // An incomplete reply must not launch another analysis after Stop.
         // Keep parsed variables if ready, otherwise retain the turn baseline.
         job.mvuPending = mvuBusy() || !isMvuData(activeData(result));
@@ -113,11 +113,11 @@ export async function finishMvu(job, result, isCurrent) {
     // that keep their extra-model request running outside the native generation.
     while (mvuBusy()) {
         if (preserveStopped()) return;
-        if (!isCurrent()) throw new Error('重写已取消或聊天已变化');
+        if (!isCurrent()) throw new Error('The rewrite was cancelled or the chat has changed.');
         await backgroundDelay(100);
     }
     if (preserveStopped()) return;
-    if (!isCurrent()) throw new Error('重写已取消或聊天已变化');
+    if (!isCurrent()) throw new Error('The rewrite was cancelled or the chat has changed.');
     if (!isMvuData(activeData(result))) {
         // If MVU is not loaded in this session, silently inherit the baseline
         // snapshot so legacy chats with historical MVU data can still rewrite.
@@ -130,7 +130,7 @@ export async function finishMvu(job, result, isCurrent) {
         if (globalThis.Mvu?.parseMessage && /<UpdateVariable\b|<JSONPatch\b|_\.(?:set|add|assign|insert|remove|delete)\s*\(/i.test(result.mes)) {
             try {
                 const data = await globalThis.Mvu.parseMessage(result.mes, structuredClone(job.mvu.baseline));
-                if (!isCurrent()) throw new Error('重写已取消或聊天已变化');
+                if (!isCurrent()) throw new Error('The rewrite was cancelled or the chat has changed.');
                 if (isMvuData(data)) {
                     replaceFields(slot(result), pick(data));
                     return;

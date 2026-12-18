@@ -7,7 +7,7 @@ const el = (tag, className, text) => {
     if (text !== undefined) node.textContent = text;
     return node;
 };
-const contextLabel = context => `预设：${context.preset?.name || '未选择'}　·　角色：${context.character?.name || '未选择'}`;
+const contextLabel = context => `Preset: ${context.preset?.name || 'None'} · Character: ${context.character?.name || 'None'}`;
 
 const escapeHtml = text => String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -25,7 +25,7 @@ function renderInlineMarkdown(escaped) {
     out = out.replace(/(&lt;\/?[A-Za-z][\w:-]*(?:\s[^&<>\n]*)?\/?&gt;)/g, (_, tag) => hold(`<span class="ar-md-tag">${tag}</span>`));
     out = out.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) =>
         hold(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`));
-    // Support bold even when wrapping Chinese punctuation like **反例：**
+    // Support bold even when wrapping punctuation like **Counterexample:**
     out = out.replace(/\*\*([^\n*]+?)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/__([^\n_]+?)__/g, '<strong>$1</strong>');
     out = out.replace(/~~([^\n~]+?)~~/g, '<del>$1</del>');
@@ -36,7 +36,7 @@ function renderInlineMarkdown(escaped) {
 /** Render a Markdown block/document into clean semantic HTML. */
 function renderMarkdown(source) {
     const raw = String(source ?? '').replace(/\r\n?/g, '\n');
-    if (!raw.trim()) return '<p class="ar-md-empty">点击此处开始输入…</p>';
+    if (!raw.trim()) return '<p class="ar-md-empty">Click here to start typing…</p>';
     const lines = raw.split('\n');
     const html = [];
     let i = 0;
@@ -290,7 +290,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
 
     function updateCount(text) {
         const countNode = dialog?.querySelector('[data-content-count]');
-        if (countNode) countNode.textContent = `${String(text ?? '').length} 字`;
+        if (countNode) countNode.textContent = `${String(text ?? '').length} characters`;
     }
 
     function commitBlocksToEntry() {
@@ -315,7 +315,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
 
         if (sourceBtn) {
             sourceBtn.setAttribute('aria-pressed', String(sourceMode));
-            sourceBtn.title = sourceMode ? '返回实时 Markdown 排版编辑' : '切换到整篇纯文本源码（方便全选复制）';
+            sourceBtn.title = sourceMode ? 'Return to live Markdown editing' : 'Switch to plain-text source for selecting and copying the full text';
         }
         surface.hidden = sourceMode;
         sourceBox.hidden = !sourceMode;
@@ -349,7 +349,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
                 ta.value = block.raw;
                 ta.rows = 1;
                 ta.spellcheck = false;
-                ta.placeholder = index === 0 && blocks.length === 1 ? '写下希望这一版如何修改…（支持 Markdown 标题、加粗、引用与列表）' : '输入 Markdown 内容…';
+                ta.placeholder = index === 0 && blocks.length === 1 ? 'Describe how you would like this version changed… (Markdown headings, bold, quotes, and lists are supported)' : 'Enter Markdown content…';
                 ta.addEventListener('input', () => {
                     blocks[index].raw = ta.value;
                     autoSizeTextarea(ta);
@@ -411,7 +411,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
         // Clickable tail area to append a new block naturally like Notion/Typora.
         const tail = el('button', 'ar-live-tail');
         tail.type = 'button';
-        tail.textContent = blocks.length === 1 && !blocks[0].raw.trim() ? '' : '点击此处继续输入新段落…';
+        tail.textContent = blocks.length === 1 && !blocks[0].raw.trim() ? '' : 'Click here to continue in a new paragraph…';
         tail.addEventListener('click', () => {
             if (!blocks.length || blocks[blocks.length - 1].raw.trim()) {
                 if (blocks.length && !blocks[blocks.length - 1].sep) {
@@ -744,9 +744,9 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
     function summary() {
         const root = el('section', 'auto-rewrite-library-summary');
         root.dataset.feedbackLibrary = '';
-        root.innerHTML = `<div class="auto-rewrite-library-summary-heading"><div><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i><b>修改意见仓库</b><span class="auto-rewrite-library-count" data-count></span></div><button type="button" class="auto-rewrite-library-manage"><i class="fa-solid fa-sliders" aria-hidden="true"></i>打开仓库</button></div>
+        root.innerHTML = `<div class="auto-rewrite-library-summary-heading"><div><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i><b>Instruction Library</b><span class="auto-rewrite-library-count" data-count></span></div><button type="button" class="auto-rewrite-library-manage"><i class="fa-solid fa-sliders" aria-hidden="true"></i>Open library</button></div>
             <div class="auto-rewrite-summary-chips" data-active></div>
-            <details class="auto-rewrite-library-preview"><summary>预览修改意见</summary><p class="auto-rewrite-library-context" data-context></p><div class="ar-md-preview-box ar-live-view" data-preview></div></details>`;
+            <details class="auto-rewrite-library-preview"><summary>Preview instructions</summary><p class="auto-rewrite-library-context" data-context></p><div class="ar-md-preview-box ar-live-view" data-preview></div></details>`;
         root.querySelector('.auto-rewrite-library-manage').addEventListener('click', () => open());
         bindDragReorder({
             list: root.querySelector('[data-active]'),
@@ -770,7 +770,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
             [entry.id, entry.name, entry.order, entry.enabled, entry.always, matchEntry(entry, composition.context)])]);
         if (root.dataset.signature !== signature) {
             root.dataset.signature = signature;
-            root.querySelector('[data-count]').textContent = `${composition.entries.length} / ${ordered.length} 生效`;
+            root.querySelector('[data-count]').textContent = `${composition.entries.length} / ${ordered.length} active`;
             root.querySelector('[data-context]').textContent = contextLabel(composition.context);
             const active = root.querySelector('[data-active]');
             active.replaceChildren(...ordered.map(entry => {
@@ -781,17 +781,17 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
                 chip.dataset.enabled = String(entry.enabled);
 
                 const grip = el('span', 'auto-rewrite-chip-grip');
-                grip.title = '按住拖动调整顺序';
+                grip.title = 'Drag to change the order';
                 grip.setAttribute('aria-hidden', 'true');
                 grip.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
 
                 const toggleBtn = el('button', 'auto-rewrite-chip-toggle');
                 toggleBtn.type = 'button';
                 toggleBtn.setAttribute('aria-pressed', String(entry.enabled));
-                toggleBtn.title = `${entry.name || '未命名条目'} · ${state.reason}（顺序 ${entry.order}）\n点击一键${entry.enabled ? '停用' : '启用'}，按住拖动调顺序`;
+                toggleBtn.title = `${entry.name || 'Untitled entry'} · ${state.reason} (order ${entry.order}\nClick to ${entry.enabled ? 'disable' : 'enable'}，drag to change the order`;
                 const dot = el('span', 'auto-rewrite-chip-dot');
                 dot.setAttribute('aria-hidden', 'true');
-                const label = el('span', 'auto-rewrite-chip-label', entry.name || '未命名条目');
+                const label = el('span', 'auto-rewrite-chip-label', entry.name || 'Untitled entry');
                 toggleBtn.append(dot, label);
                 toggleBtn.addEventListener('click', () => {
                     entry.enabled = !entry.enabled;
@@ -800,8 +800,8 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
 
                 const editBtn = el('button', 'auto-rewrite-chip-edit');
                 editBtn.type = 'button';
-                editBtn.title = `编辑「${entry.name || '未命名条目'}」`;
-                editBtn.setAttribute('aria-label', `编辑${entry.name || '条目'}`);
+                editBtn.title = `Edit "${entry.name || 'Untitled entry'}"`;
+                editBtn.setAttribute('aria-label', `Edit ${entry.name || 'entry'}`);
                 editBtn.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i>';
                 editBtn.addEventListener('click', event => {
                     event.stopPropagation();
@@ -811,13 +811,13 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
                 chip.append(grip, toggleBtn, editBtn);
                 return chip;
             }));
-            if (!ordered.length) active.append(el('p', 'auto-rewrite-library-empty-inline', '仓库还是空的，点击“打开仓库”新建修改意见。'));
+            if (!ordered.length) active.append(el('p', 'auto-rewrite-library-empty-inline', 'The library is empty. Click "Open library" to add instructions.'));
         }
         const preview = root.querySelector('[data-preview]');
         const text = composition.text || '';
         if (preview.dataset.renderedText !== text) {
             preview.dataset.renderedText = text;
-            preview.innerHTML = text.trim() ? renderMarkdown(text) : '<p class="ar-md-empty">当前组合为空</p>';
+            preview.innerHTML = text.trim() ? renderMarkdown(text) : '<p class="ar-md-empty">The current composition is empty</p>';
         }
     }
 
@@ -828,7 +828,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
     }
 
     function add() {
-        const entry = normalizeEntry({ name: '新修改意见', order: 3, always: true });
+        const entry = normalizeEntry({ name: 'New Instructions', order: 3, always: true });
         entries().push(entry); selected = entry.id; query = ''; filter = 'all'; editingBlockIndex = -1; renderedDocKey = '';
         if (dialog) dialog.querySelector('[data-search]').value = '';
         setMobileView('editor');
@@ -871,7 +871,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
         const choices = kind === 'presets' ? catalog.presets : catalog.characters;
         const key = kind === 'presets' ? presetKey : item => item.avatar;
         const available = choices.filter(item => !entry[kind].some(bound => key(bound) === key(item)));
-        if (!available.length) { globalThis.toastr?.info('没有更多可绑定项，也可先载入目标预设或角色，再绑定当前项。'); return; }
+        if (!available.length) { globalThis.toastr?.info('No additional bindings are available. Load the target preset or character first, then bind it here.'); return; }
         menu.open({ anchor, items: available.map(item => ({ value: key(item), label: item.name,
             tag: kind === 'presets' ? item.label : '', sub: kind === 'characters' ? item.avatar : '' })), value: '',
         onPick: value => { const item = available.find(candidate => key(candidate) === value); if (item) bind(kind, item); } });
@@ -888,18 +888,18 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
     async function importLibrary(file) {
         if (!file) return;
         try {
-            if (file.size > 10 * 1024 * 1024) throw new Error('文件超过 10 MiB，请拆分后导入。');
+            if (file.size > 10 * 1024 * 1024) throw new Error('File exceeds 10 MiB. Split it into smaller files before importing.');
             const data = JSON.parse(await file.text());
             if (data?.type !== 'sillytavern-auto-rewrite-feedback' || data.version !== 1 || !Array.isArray(data.entries)
                 || !data.entries.every(entry => entry && typeof entry.name === 'string' && typeof entry.content === 'string')) {
-                throw new Error('请选择此插件导出的修改意见仓库 JSON 文件。');
+                throw new Error('Select a JSON file exported from this extension’s instruction library.');
             }
             if (disposed) return;
             const added = data.entries.map(entry => normalizeEntry({ ...entry, id: entryId() }));
             entries().push(...added); selected = added[0]?.id ?? selected;
             query = ''; filter = 'all'; editingBlockIndex = -1; renderedDocKey = '';
             if (dialog) dialog.querySelector('[data-search]').value = '';
-            persist(); globalThis.toastr?.success(`已追加导入 ${added.length} 条修改意见。`);
+            persist(); globalThis.toastr?.success(`Imported ${added.length} instruction(s).`);
         } catch (error) { globalThis.toastr?.error(error.message); }
     }
 
@@ -934,24 +934,24 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
         listSignature = null; bindingsSignature = null; editingBlockIndex = -1; renderedDocKey = '';
         const shell = el('dialog', 'auto-rewrite-dialog auto-rewrite-library-dialog');
         shell.dataset.mobileView = mobileView;
-        shell.setAttribute('aria-label', '修改意见仓库');
-        shell.innerHTML = `<header class="auto-rewrite-library-heading"><div class="auto-rewrite-library-heading-main"><button type="button" class="auto-rewrite-library-back" data-mobile-back aria-label="返回条目列表"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span>列表</span></button><h3 class="auto-rewrite-library-title-list">修改意见仓库</h3><h3 class="auto-rewrite-library-title-editor">编辑条目</h3></div><div class="auto-rewrite-library-heading-actions"><button type="button" data-import title="追加导入条目" aria-label="导入仓库"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button><button type="button" data-export title="导出全部条目" aria-label="导出仓库"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button><button type="button" class="is-primary" data-add><i class="fa-solid fa-plus" aria-hidden="true"></i>新建</button><button type="button" data-close aria-label="关闭仓库"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div></header>
-            <div class="auto-rewrite-library-layout"><aside class="auto-rewrite-library-sidebar"><div class="auto-rewrite-library-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-search placeholder="搜索名称或内容" aria-label="搜索修改意见"></div><div class="auto-rewrite-library-filters"><button type="button" data-filter="all">全部条目</button><button type="button" data-filter="active">当前生效</button></div><div class="auto-rewrite-library-list" data-list></div><p class="auto-rewrite-library-sort-note">按住条目或左侧把手可上下拖动排序</p></aside>
-            <main class="auto-rewrite-library-editor-wrap"><div class="auto-rewrite-library-empty" data-empty><i class="fa-solid fa-book-open" aria-hidden="true"></i><b>保存一套可复用的修改意见</b><span>创建条目，再设置常驻或预设、角色绑定。</span><button type="button" data-create-first>新建条目</button></div><div class="auto-rewrite-library-editor" data-editor>
-            <div class="auto-rewrite-library-entry-heading"><input class="text_pole" type="text" data-name placeholder="条目名称" aria-label="条目名称"><label class="auto-rewrite-quick-toggle"><input type="checkbox" data-enabled><span>启用</span></label></div>
+        shell.setAttribute('aria-label', 'Instruction Library');
+        shell.innerHTML = `<header class="auto-rewrite-library-heading"><div class="auto-rewrite-library-heading-main"><button type="button" class="auto-rewrite-library-back" data-mobile-back aria-label="Back to entry list"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span>List</span></button><h3 class="auto-rewrite-library-title-list">Instruction Library</h3><h3 class="auto-rewrite-library-title-editor">Edit Entry</h3></div><div class="auto-rewrite-library-heading-actions"><button type="button" data-import title="Append entries from file" aria-label="Import library"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button><button type="button" data-export title="Export all entries" aria-label="Export library"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button><button type="button" class="is-primary" data-add><i class="fa-solid fa-plus" aria-hidden="true"></i>New</button><button type="button" data-close aria-label="Close library"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div></header>
+            <div class="auto-rewrite-library-layout"><aside class="auto-rewrite-library-sidebar"><div class="auto-rewrite-library-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-search placeholder="Search names or content" aria-label="Search instructions"></div><div class="auto-rewrite-library-filters"><button type="button" data-filter="all">All entries</button><button type="button" data-filter="active">Currently active</button></div><div class="auto-rewrite-library-list" data-list></div><p class="auto-rewrite-library-sort-note">Drag an entry or its handle to reorder it</p></aside>
+            <main class="auto-rewrite-library-editor-wrap"><div class="auto-rewrite-library-empty" data-empty><i class="fa-solid fa-book-open" aria-hidden="true"></i><b>Save reusable rewrite instructions</b><span>Create an entry, then make it always active or bind it to presets and characters.</span><button type="button" data-create-first>New entry</button></div><div class="auto-rewrite-library-editor" data-editor>
+            <div class="auto-rewrite-library-entry-heading"><input class="text_pole" type="text" data-name placeholder="Entry name" aria-label="Entry name"><label class="auto-rewrite-quick-toggle"><input type="checkbox" data-enabled><span>enable</span></label></div>
             <div class="auto-rewrite-library-content-box">
               <div class="auto-rewrite-content-toolbar">
-                <span class="auto-rewrite-content-title">修改意见<small class="auto-rewrite-content-count" data-content-count>0 字</small><small class="auto-rewrite-content-tip">点击任意段落直接编辑</small></span>
-                <button type="button" class="auto-rewrite-source-toggle" data-source-toggle aria-pressed="false" title="切换到整篇纯文本源码（方便全选复制）"><i class="fa-solid fa-code" aria-hidden="true"></i><span>源码</span></button>
+                <span class="auto-rewrite-content-title">Instructions<small class="auto-rewrite-content-count" data-content-count>0 characters</small><small class="auto-rewrite-content-tip">Click any paragraph to edit</small></span>
+                <button type="button" class="auto-rewrite-source-toggle" data-source-toggle aria-pressed="false" title="Switch to plain-text source for selecting and copying the full text"><i class="fa-solid fa-code" aria-hidden="true"></i><span>Source</span></button>
               </div>
               <div class="ar-live-surface" data-md-surface></div>
-              <textarea class="text_pole auto-rewrite-source-input" data-content rows="9" placeholder="写下希望这一版如何修改…" spellcheck="false" aria-label="修改意见源码" hidden></textarea>
+              <textarea class="text_pole auto-rewrite-source-input" data-content rows="9" placeholder="Describe how you would like this version changed…" spellcheck="false" aria-label="Instruction source" hidden></textarea>
             </div>
-            <details open class="auto-rewrite-entry-options"><summary class="auto-rewrite-disclosure"><b>条目设置</b><span data-scope-label></span></summary>            <div class="auto-rewrite-library-entry-tools"><label>顺序<input class="text_pole" type="number" min="-9999" max="9999" step="1" data-order aria-label="注入顺序"></label><div><button type="button" data-up title="上移条目" aria-label="上移条目"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button><button type="button" data-down title="下移条目" aria-label="下移条目"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button><button type="button" data-duplicate title="复制条目" aria-label="复制条目"><i class="fa-regular fa-copy" aria-hidden="true"></i></button><button type="button" data-delete title="删除条目，可撤销" aria-label="删除条目"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div></div>
-            <div class="auto-rewrite-library-scope" role="group" aria-label="生效范围"><button type="button" data-scope="always"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i>常驻</button><button type="button" data-scope="bound"><i class="fa-solid fa-link" aria-hidden="true"></i>绑定预设 / 角色</button></div>
-            <section class="auto-rewrite-library-bindings" data-bindings><p data-context></p><div class="auto-rewrite-library-binding-group"><div><b>预设绑定</b><span><button type="button" data-current-preset>绑定当前预设</button><button type="button" data-add-preset aria-haspopup="listbox" aria-expanded="false" title="选择更多预设" aria-label="添加预设绑定"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></span></div><div class="auto-rewrite-library-binding-chips" data-presets></div></div><div class="auto-rewrite-library-binding-group"><div><b>角色绑定</b><span><button type="button" data-current-character>绑定当前角色</button><button type="button" data-add-character aria-haspopup="listbox" aria-expanded="false" title="选择更多角色" aria-label="添加角色绑定"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></span></div><div class="auto-rewrite-library-binding-chips" data-characters></div></div><div class="auto-rewrite-library-match"><button type="button" data-match="any">任一绑定匹配</button><button type="button" data-match="all">预设与角色同时匹配</button></div><p data-match-help></p></section>
+            <details open class="auto-rewrite-entry-options"><summary class="auto-rewrite-disclosure"><b>Entry settings</b><span data-scope-label></span></summary>            <div class="auto-rewrite-library-entry-tools"><label>Order<input class="text_pole" type="number" min="-9999" max="9999" step="1" data-order aria-label="Injection order"></label><div><button type="button" data-up title="Move entry up" aria-label="Move entry up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button><button type="button" data-down title="Move entry down" aria-label="Move entry down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button><button type="button" data-duplicate title="Duplicate entry" aria-label="Duplicate entry"><i class="fa-regular fa-copy" aria-hidden="true"></i></button><button type="button" data-delete title="Delete entry (undo available)" aria-label="Delete entry"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div></div>
+            <div class="auto-rewrite-library-scope" role="group" aria-label="Activation scope"><button type="button" data-scope="always"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i>Always on</button><button type="button" data-scope="bound"><i class="fa-solid fa-link" aria-hidden="true"></i>Bind to presets / characters</button></div>
+            <section class="auto-rewrite-library-bindings" data-bindings><p data-context></p><div class="auto-rewrite-library-binding-group"><div><b>Preset bindings</b><span><button type="button" data-current-preset>Bind current preset</button><button type="button" data-add-preset aria-haspopup="listbox" aria-expanded="false" title="Choose more presets" aria-label="Add preset binding"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></span></div><div class="auto-rewrite-library-binding-chips" data-presets></div></div><div class="auto-rewrite-library-binding-group"><div><b>Character bindings</b><span><button type="button" data-current-character>Bind current character</button><button type="button" data-add-character aria-haspopup="listbox" aria-expanded="false" title="Choose more characters" aria-label="Add character binding"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></span></div><div class="auto-rewrite-library-binding-chips" data-characters></div></div><div class="auto-rewrite-library-match"><button type="button" data-match="any">Match any binding</button><button type="button" data-match="all">Match both preset and character</button></div><p data-match-help></p></section>
 </details></div></main></div>
-            <footer class="auto-rewrite-library-footer"><div class="auto-rewrite-library-undo" data-undo-bar hidden><span data-undo-text></span><button type="button" data-undo>撤销删除</button></div><details class="auto-rewrite-library-preview"><summary><span>当前组合预览</span><small data-composed-count></small></summary><div class="ar-md-preview-box ar-live-view" data-composed></div></details></footer><input type="file" data-file accept=".json,application/json" hidden>`;
+            <footer class="auto-rewrite-library-footer"><div class="auto-rewrite-library-undo" data-undo-bar hidden><span data-undo-text></span><button type="button" data-undo>Undo delete</button></div><details class="auto-rewrite-library-preview"><summary><span>Current composition preview</span><small data-composed-count></small></summary><div class="ar-md-preview-box ar-live-view" data-composed></div></details></footer><input type="file" data-file accept=".json,application/json" hidden>`;
         dialog = shell;
         const cleanupDrag = setupListDrag(shell);
         const button = (selector, handler) => shell.querySelector(selector).addEventListener('click', handler);
@@ -1059,7 +1059,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
         button('[data-down]', () => { if (current()) { moveEntry(getSettings(), selected, 1); persist(); } });
         button('[data-duplicate]', () => {
             const entry = current(); if (!entry) return;
-            const copy = normalizeEntry({ ...structuredClone(entry), id: entryId(), name: `${entry.name || '未命名条目'} · 副本`, enabled: false });
+            const copy = normalizeEntry({ ...structuredClone(entry), id: entryId(), name: `${entry.name || 'Untitled entry'} · Copy`, enabled: false });
             entries().splice(entries().indexOf(entry) + 1, 0, copy); selected = copy.id; editingBlockIndex = -1; renderedDocKey = ''; persist();
         });
         button('[data-current-preset]', () => bind('presets', bindingContext().preset));
@@ -1125,19 +1125,19 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
             row.dataset.entryId = entry.id;
             row.dataset.selected = String(entry.id === selected);
             const handle = el('span', 'auto-rewrite-drag-handle');
-            handle.title = '按住上下拖动排序';
+            handle.title = 'Drag up or down to reorder';
             handle.setAttribute('aria-hidden', 'true');
             handle.innerHTML = '<i class="fa-solid fa-grip-vertical"></i>';
             const pick = el('button', 'auto-rewrite-library-row-pick'); pick.type = 'button';
             pick.setAttribute('aria-current', entry.id === selected ? 'true' : 'false');
             pick.append(el('span', 'auto-rewrite-library-order', String(entry.order)));
             const text = el('span', 'auto-rewrite-library-row-text');
-            const title = el('b', '', entry.name || '未命名条目'); title.title = entry.name;
+            const title = el('b', '', entry.name || 'Untitled entry'); title.title = entry.name;
             const status = el('small', state.active ? 'is-active' : '', state.reason);
             text.append(title, status); pick.append(text); pick.addEventListener('click', () => select(entry.id));
             const toggle = el('label', 'auto-rewrite-quick-toggle');
             const checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.checked = entry.enabled;
-            checkbox.setAttribute('aria-label', `启用${entry.name || '条目'}`);
+            checkbox.setAttribute('aria-label', `Enable ${entry.name || 'entry'}`);
             checkbox.addEventListener('change', () => { entry.enabled = checkbox.checked; persist(); });
             toggle.append(checkbox);
             const chevron = el('i', 'fa-solid fa-chevron-right auto-rewrite-library-row-chevron');
@@ -1145,7 +1145,7 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
             chevron.addEventListener('click', () => select(entry.id));
             row.append(handle, pick, toggle, chevron); return row;
         }));
-        if (!visible.length) list.append(el('p', 'auto-rewrite-library-list-empty', q ? '没有找到匹配的条目' : filter === 'active' ? '当前没有生效条目' : '仓库还是空的，点击“新建”添加。'));
+        if (!visible.length) list.append(el('p', 'auto-rewrite-library-list-empty', q ? 'No matching entries found' : filter === 'active' ? 'No entries are currently active' : 'The library is empty. Click "New" to add an entry.'));
         list.scrollTop = oldScroll;
     }
 
@@ -1157,14 +1157,14 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
             const root = dialog.querySelector(`[data-${kind}]`);
             root.replaceChildren(...entry[kind].map((binding, index) => {
                 const chip = el('button', 'auto-rewrite-library-binding-chip'); chip.type = 'button';
-                chip.title = `${binding.name} · 点击解除绑定`;
+                chip.title = `${binding.name} · Click to remove binding`;
                 chip.append(el('span', '', binding.name), el('i', 'fa-solid fa-xmark'));
                 chip.querySelector('i').setAttribute('aria-hidden', 'true');
-                chip.setAttribute('aria-label', `解除绑定：${binding.name}`);
+                chip.setAttribute('aria-label', `Remove binding: ${binding.name}`);
                 chip.addEventListener('click', () => { entry[kind].splice(index, 1); persist(); });
                 return chip;
             }));
-            if (!entry[kind].length) root.append(el('span', 'auto-rewrite-library-unbound', kind === 'presets' ? '尚未绑定预设' : '尚未绑定角色'));
+            if (!entry[kind].length) root.append(el('span', 'auto-rewrite-library-unbound', kind === 'presets' ? 'No presets bound' : 'No characters bound'));
         }
     }
 
@@ -1192,27 +1192,27 @@ export function createFeedbackLibraryUI({ getSettings, createMenu, onChange, onO
             }
             renderBlockEditor();
             dialog.querySelector('[data-enabled]').checked = entry.enabled;
-            dialog.querySelector('[data-scope-label]').textContent = entry.always ? '常驻' : '绑定预设 / 角色';
+            dialog.querySelector('[data-scope-label]').textContent = entry.always ? 'Always on' : 'Bind to presets / characters';
             for (const node of dialog.querySelectorAll('[data-scope]')) node.setAttribute('aria-pressed', String((node.dataset.scope === 'always') === entry.always));
             dialog.querySelector('[data-bindings]').hidden = entry.always;
             dialog.querySelector('[data-current-preset]').disabled = !composition.context.preset;
             dialog.querySelector('[data-current-character]').disabled = !composition.context.character;
             for (const node of dialog.querySelectorAll('[data-match]')) node.setAttribute('aria-pressed', String(node.dataset.match === entry.match));
             dialog.querySelector('[data-match-help]').textContent = entry.match === 'all'
-                ? '两类都设置绑定时，预设与角色须同时匹配；只绑定一类时按该类匹配。' : '预设或角色命中任意一个绑定即可生效。';
+                ? 'If both types are bound, the preset and character must both match. If only one type is bound, that type must match.' : 'The entry is active when any bound preset or character matches.';
             const ordered = sortedEntries(getSettings()), position = ordered.indexOf(entry);
             dialog.querySelector('[data-up]').disabled = position <= 0;
             dialog.querySelector('[data-down]').disabled = position >= ordered.length - 1;
             renderBindings(entry);
         }
         dialog.querySelector('[data-undo-bar]').hidden = !lastDeleted;
-        if (lastDeleted) dialog.querySelector('[data-undo-text]').textContent = `已删除“${lastDeleted.entry.name || '未命名条目'}”`;
-        dialog.querySelector('[data-composed-count]').textContent = `${composition.entries.length} 条生效 · ${composition.text.length} 字`;
+        if (lastDeleted) dialog.querySelector('[data-undo-text]').textContent = `Deleted“${lastDeleted.entry.name || 'Untitled entry'}”`;
+        dialog.querySelector('[data-composed-count]').textContent = `${composition.entries.length} active · ${composition.text.length} characters`;
         const preview = dialog.querySelector('[data-composed]');
         const composedText = composition.text || '';
         if (preview.dataset.renderedText !== composedText) {
             preview.dataset.renderedText = composedText;
-            preview.innerHTML = composedText.trim() ? renderMarkdown(composedText) : '<p class="ar-md-empty">当前没有生效内容</p>';
+            preview.innerHTML = composedText.trim() ? renderMarkdown(composedText) : '<p class="ar-md-empty">No active instructions</p>';
         }
     }
 

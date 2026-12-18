@@ -104,7 +104,7 @@ export function updateInplacePrompts(job, type = 'swipe') {
 export async function prepareInplace(job, feedback) {
     const ctx = getContext();
     job.inplaceFeedback = ctx.substituteParams(getRegexedString(feedback, regex_placement.USER_INPUT));
-    if (!job.inplaceFeedback.trim()) throw new Error('修改意见被用户输入正则清空');
+    if (!job.inplaceFeedback.trim()) throw new Error('The rewrite instructions were removed by a user-input regex.');
     job.inplace = true;
     job.injectionKeys = [`auto_rewrite_${job.id}_draft`, `auto_rewrite_${job.id}_feedback`];
     stripTransaction(job.original);
@@ -167,10 +167,10 @@ export async function generateInplace(job) {
         { source: SWIPE_SOURCE.SWIPE_PICKER, forceMesId: job.index,
             forceSwipeId: job.targetSwipe, forceDuration: 0 });
     job.awaitingNativeSwipe = false;
-    if (!job.nativeStarted || !ownsInplace(job)) throw new Error('原楼重写未开始或聊天已变化；请确认末页右箭头设为生成新版本');
+    if (!job.nativeStarted || !ownsInplace(job)) throw new Error('The same-message rewrite has not started or the chat has changed. Make sure the right arrow is set to generate a new version.');
     const result = getInplaceReply(job);
     if (result) return result;
-    throw new Error('未收到可用的同楼重写正文');
+    throw new Error('No usable rewrite text was received for the original message.');
 }
 
 export function getInplaceReply(job) {
@@ -198,7 +198,7 @@ export function rememberStoppedInplace(job) {
 }
 
 export async function commitInplace(job, result) {
-    if (!ownsInplace(job)) throw new Error('聊天已变化，未覆盖新的聊天内容');
+    if (!ownsInplace(job)) throw new Error('The chat has changed. No new chat content was overwritten.');
     const ctx = getContext();
     const original = stripTransaction(clone(job.original));
     original.swipes ??= [original.mes];

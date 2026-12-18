@@ -2,7 +2,7 @@ import { createFeedbackLibraryUI } from './feedback-library-ui.js';
 
 function duration(ms) {
     const seconds = Math.max(0, Math.floor(ms / 1000));
-    return `${seconds}秒`;
+    return `${seconds}s`;
 }
 
 function createFloatingMenu() {
@@ -11,7 +11,7 @@ function createFloatingMenu() {
     menu.setAttribute('popover', 'manual');
     menu.setAttribute('role', 'listbox');
     menu.hidden = true;
-    menu.innerHTML = `<div class="auto-rewrite-menu-search" hidden><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="输入关键字筛选…" autocomplete="off" spellcheck="false" aria-label="筛选列表"></div><div class="auto-rewrite-menu-list"></div><p class="auto-rewrite-menu-empty" hidden>没有匹配项</p>`;
+    menu.innerHTML = `<div class="auto-rewrite-menu-search" hidden><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Type to filter…" autocomplete="off" spellcheck="false" aria-label="Filter list"></div><div class="auto-rewrite-menu-list"></div><p class="auto-rewrite-menu-empty" hidden>No matches</p>`;
     const searchWrap = menu.querySelector('.auto-rewrite-menu-search');
     const searchInput = menu.querySelector('.auto-rewrite-menu-search input');
     const list = menu.querySelector('.auto-rewrite-menu-list');
@@ -142,7 +142,7 @@ function createFloatingMenu() {
         host.append(menu);
         menu.classList.remove('is-closing');
         searchWrap.hidden = items.length < 7;
-        searchInput.placeholder = `搜索 ${items.filter(i => !i.disabled).length} 个选项…`;
+        searchInput.placeholder = `Search ${items.filter(i => !i.disabled).length} options…`;
         searchInput.value = '';
         renderItems('');
         menu.hidden = false;
@@ -161,7 +161,7 @@ function createFloatingMenu() {
         const scroll = list.scrollTop;
         state.items = items; state.value = value;
         searchWrap.hidden = items.length < 7;
-        searchInput.placeholder = `搜索 ${items.filter(i => !i.disabled).length} 个选项…`;
+        searchInput.placeholder = `Search ${items.filter(i => !i.disabled).length} options…`;
         renderItems(searchInput.value);
         const previous = [...list.querySelectorAll('.auto-rewrite-menu-item:not(:disabled)')]
             .find(item => item.dataset.value === highlighted);
@@ -297,13 +297,13 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         const request = new AbortController();
         const timeout = setTimeout(() => request.abort(), 20000);
         requests.set(key, request);
-        root.dataset[msgKey] = '正在读取模型列表…'; sync();
+        root.dataset[msgKey] = 'Loading model list…'; sync();
         try {
             await fetcher(request.signal);
             if (requests.get(key) === request) delete root.dataset[msgKey];
         } catch (error) {
             if (requests.get(key) === request) root.dataset[msgKey] = request.signal.aborted
-                ? '读取已取消或超时，可以手动填写型号' : error.message;
+                ? 'Loading was cancelled or timed out. You can enter a model identifier manually.' : error.message;
         } finally {
             clearTimeout(timeout);
             if (requests.get(key) === request) requests.delete(key);
@@ -315,11 +315,11 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         root.className = 'auto-rewrite-controls';
         const seq = ++formSequence;
         root.dataset.formId = String(seq);
-        root.innerHTML = `<label class="auto-rewrite-setting-toggle"><span><b>首轮完成后自动重写</b></span><input type="checkbox" data-auto></label>
-            <section class="auto-rewrite-preset-card" aria-label="写作预设">
-                <h4>写作预设</h4>
+        root.innerHTML = `<label class="auto-rewrite-setting-toggle"><span><b>Automatically rewrite after the first response</b></span><input type="checkbox" data-auto></label>
+            <section class="auto-rewrite-preset-card" aria-label="Writing presets">
+                <h4>Writing presets</h4>
                 <div class="auto-rewrite-preset-grid">
-                    ${[['firstRoundPreset', '首轮预设', 'fa-feather-pointed'], ['rewritePreset', '重写预设', 'fa-pen-to-square']].map(([key, label, icon]) => `
+                    ${[['firstRoundPreset', 'First-response preset', 'fa-feather-pointed'], ['rewritePreset', 'Rewrite preset', 'fa-pen-to-square']].map(([key, label, icon]) => `
                         <div class="auto-rewrite-preset-field">
                             <span><i class="fa-solid ${icon}" aria-hidden="true"></i>${label}</span>
                             <button type="button" data-round-preset="${key}" class="auto-rewrite-select-btn" aria-label="${label}" aria-haspopup="listbox" aria-expanded="false">
@@ -329,21 +329,21 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
                 </div>
             </section>
             <div data-feedback-library-placeholder></div>
-            <details open class="auto-rewrite-model-card" aria-label="模型与 API 设置">
-                <summary class="auto-rewrite-disclosure"><b>模型设置</b><span data-route-summary></span></summary>
+            <details open class="auto-rewrite-model-card" aria-label="Model and API settings">
+                <summary class="auto-rewrite-disclosure"><b>Model settings</b><span data-route-summary></span></summary>
                 <div class="auto-rewrite-route-group" data-group="main">
-                    <div class="auto-rewrite-route-title"><span class="auto-rewrite-role-tag">聊天模型（全局）</span></div>
+                    <div class="auto-rewrite-route-title"><span class="auto-rewrite-role-tag">Chat model (global)</span></div>
                     <div class="auto-rewrite-route-fields">
-                        <div class="auto-rewrite-label"><span>API 配置</span><button type="button" class="auto-rewrite-select-btn" data-main-profile aria-haspopup="listbox" aria-expanded="false" aria-label="主 API 连接配置"><span class="auto-rewrite-select-text" data-btn-label></span><span class="auto-rewrite-select-tag" data-btn-tag hidden></span><i class="fa-solid fa-chevron-down auto-rewrite-caret" aria-hidden="true"></i></button></div>
-                        <div class="auto-rewrite-label"><span>模型型号</span><div class="auto-rewrite-combo"><input type="text" autocomplete="off" spellcheck="false" data-main-model aria-label="主 API 模型型号"><button type="button" class="auto-rewrite-combo-btn auto-rewrite-picker-btn" data-main-picker aria-haspopup="listbox" aria-expanded="false" title="从列表选择主模型" aria-label="展开主模型列表"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><button type="button" class="auto-rewrite-combo-btn" data-refresh-main title="读取主 API 的模型列表" aria-label="刷新主 API 模型列表"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button></div></div>
+                        <div class="auto-rewrite-label"><span>API configuration</span><button type="button" class="auto-rewrite-select-btn" data-main-profile aria-haspopup="listbox" aria-expanded="false" aria-label="Main API connection"><span class="auto-rewrite-select-text" data-btn-label></span><span class="auto-rewrite-select-tag" data-btn-tag hidden></span><i class="fa-solid fa-chevron-down auto-rewrite-caret" aria-hidden="true"></i></button></div>
+                        <div class="auto-rewrite-label"><span>Model identifier</span><div class="auto-rewrite-combo"><input type="text" autocomplete="off" spellcheck="false" data-main-model aria-label="Main API model identifier"><button type="button" class="auto-rewrite-combo-btn auto-rewrite-picker-btn" data-main-picker aria-haspopup="listbox" aria-expanded="false" title="Select a main model from the list" aria-label="Open main model list"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><button type="button" class="auto-rewrite-combo-btn" data-refresh-main title="Load main API model list" aria-label="Refresh main API model list"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button></div></div>
                     </div>
                     <p class="auto-rewrite-model-hint" data-main-hint hidden></p>
                 </div>
                 <div class="auto-rewrite-route-group" data-group="rewrite">
-                    <div class="auto-rewrite-route-title"><span class="auto-rewrite-role-tag is-accent">重写专用</span></div>
+                    <div class="auto-rewrite-route-title"><span class="auto-rewrite-role-tag is-accent">Rewrite only</span></div>
                     <div class="auto-rewrite-route-fields">
-                        <div class="auto-rewrite-label"><span>API 配置</span><button type="button" class="auto-rewrite-select-btn" data-profile aria-haspopup="listbox" aria-expanded="false" aria-label="重写使用的 API 配置"><span class="auto-rewrite-select-text" data-btn-label></span><span class="auto-rewrite-select-tag" data-btn-tag hidden></span><i class="fa-solid fa-chevron-down auto-rewrite-caret" aria-hidden="true"></i></button></div>
-                        <div class="auto-rewrite-label"><span>模型型号</span><div class="auto-rewrite-combo"><input type="text" autocomplete="off" spellcheck="false" data-model aria-label="重写模型型号"><button type="button" class="auto-rewrite-combo-btn auto-rewrite-picker-btn" data-model-picker aria-haspopup="listbox" aria-expanded="false" title="从列表选择重写模型" aria-label="展开重写模型列表"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><button type="button" class="auto-rewrite-combo-btn" data-refresh-models title="读取重写 API 的模型列表" aria-label="刷新重写模型列表"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button></div></div>
+                        <div class="auto-rewrite-label"><span>API configuration</span><button type="button" class="auto-rewrite-select-btn" data-profile aria-haspopup="listbox" aria-expanded="false" aria-label="API configuration for rewriting"><span class="auto-rewrite-select-text" data-btn-label></span><span class="auto-rewrite-select-tag" data-btn-tag hidden></span><i class="fa-solid fa-chevron-down auto-rewrite-caret" aria-hidden="true"></i></button></div>
+                        <div class="auto-rewrite-label"><span>Model identifier</span><div class="auto-rewrite-combo"><input type="text" autocomplete="off" spellcheck="false" data-model aria-label="Rewrite model identifier"><button type="button" class="auto-rewrite-combo-btn auto-rewrite-picker-btn" data-model-picker aria-haspopup="listbox" aria-expanded="false" title="Select a rewrite model from the list" aria-label="Open rewrite model list"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><button type="button" class="auto-rewrite-combo-btn" data-refresh-models title="Load rewrite API model list" aria-label="Refresh rewrite model list"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button></div></div>
                     </div>
                     <p class="auto-rewrite-model-hint" data-model-hint></p>
                 </div>
@@ -458,36 +458,36 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
             const names = Array.from(document.querySelectorAll('#settings_preset_openai option'), option => option.text);
             for (const btn of root.querySelectorAll('[data-round-preset]')) {
                 const selected = settings[btn.dataset.roundPreset] || '';
-                const entries = [{ value: '', label: '跟随酒馆当前预设' }, ...names.map(name => ({ value: name, label: name }))];
-                if (selected && !names.includes(selected)) entries.push({ value: selected, label: selected, tag: '已删除' });
+                const entries = [{ value: '', label: 'Use SillyTavern’s current preset' }, ...names.map(name => ({ value: name, label: name }))];
+                if (selected && !names.includes(selected)) entries.push({ value: selected, label: selected, tag: 'Deleted' });
                 setDropdownButton(btn, entries, selected);
-                btn.title = selected || '跟随酒馆当前预设';
+                btn.title = selected || 'Use SillyTavern’s current preset';
                 btn.disabled = busy || !names.length;
             }
 
             // Main API group
             const mainProfileBtn = root.querySelector('[data-main-profile]');
             const mainEntries = [
-                { value: '', label: '当前手动连接（未选配置）', tag: '' },
+                { value: '', label: 'Current manual connection (no configuration selected)', tag: '' },
                 ...route.mainProfiles.map(p => ({ value: p.id, label: p.name, tag: p.api })),
             ];
             if (route.mainProfileId && !mainEntries.some(e => e.value === route.mainProfileId)) {
-                mainEntries.push({ value: route.mainProfileId, label: '当前配置', tag: '' });
+                mainEntries.push({ value: route.mainProfileId, label: 'Current configuration', tag: '' });
             }
             setDropdownButton(mainProfileBtn, mainEntries, route.mainProfileId);
             mainProfileBtn.disabled = busy || !route.mainCanProfile;
 
             const mainModel = root.querySelector('[data-main-model]');
             if (document.activeElement !== mainModel) mainModel.value = route.mainModel;
-            mainModel.title = route.mainModel || '选择或输入主模型名称';
-            mainModel.placeholder = route.supported ? '选择或输入主模型名称' : '仅聊天补全 API 支持切换主模型';
+            mainModel.title = route.mainModel || 'Select or enter a main model name';
+            mainModel.placeholder = route.supported ? 'Select or enter a main model name' : 'Changing the main model is only supported with the Chat Completion API';
             mainModel.disabled = busy || !route.mainCanModel;
             const mainPicker = root.querySelector('[data-main-picker]');
             const mainModelItems = route.mainModels.map(m => ({ value: m.id, label: m.id, sub: m.label !== m.id ? m.label : '' }));
             const mainLoading = requests.has(`${seq}:main`);
-            if (mainLoading) mainModelItems.push({ value: '__auto_rewrite_loading__', label: '正在读取此 API 的模型…', disabled: true });
+            if (mainLoading) mainModelItems.push({ value: '__auto_rewrite_loading__', label: 'Loading models for this API…', disabled: true });
             else if (!route.mainCatalogLoaded && root.dataset.mainModelsMessage) mainModelItems.push({ value: '__auto_rewrite_status__', label: root.dataset.mainModelsMessage, disabled: true });
-            else if (!mainModelItems.length && route.mainCanFetch) mainModelItems.push({ value: '__auto_rewrite_empty__', label: '打开后自动读取模型列表', disabled: true });
+            else if (!mainModelItems.length && route.mainCanFetch) mainModelItems.push({ value: '__auto_rewrite_empty__', label: 'The model list will load when opened', disabled: true });
             mainPicker.dataset.items = JSON.stringify(mainModelItems);
             mainPicker.dataset.value = route.mainModel;
             mainPicker.hidden = mainModelItems.length === 0;
@@ -501,33 +501,33 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
             mainRefreshBtn.classList.toggle('is-loading', mainLoading);
             mainRefreshBtn.querySelector('i').classList.toggle('fa-spin', mainLoading);
             const mainHint = root.querySelector('[data-main-hint]');
-            const mainHintText = root.dataset.mainModelsMessage || (!route.mainCanProfile ? '未检测到连接管理扩展，请直接填写模型或前往酒馆 API 面板调整。' : '');
+            const mainHintText = root.dataset.mainModelsMessage || (!route.mainCanProfile ? 'Connection Manager was not detected. Enter a model directly or configure it in SillyTavern’s API panel.' : '');
             mainHint.hidden = !mainHintText;
             mainHint.textContent = mainHintText;
 
             // Rewrite group
             const profileBtn = root.querySelector('[data-profile]');
             const rewriteEntries = [
-                { value: '', label: '沿用当前 API', tag: '' },
+                { value: '', label: 'Use current API', tag: '' },
                 ...route.profiles.map(p => ({ value: p.id, label: p.name, tag: p.api })),
             ];
             if (settings.profileId && !rewriteEntries.some(e => e.value === settings.profileId)) {
-                rewriteEntries.push({ value: settings.profileId, label: '配置已删除 · 请重新选择', tag: '' });
+                rewriteEntries.push({ value: settings.profileId, label: 'Configuration deleted · Select another', tag: '' });
             }
             setDropdownButton(profileBtn, rewriteEntries, settings.profileId);
             profileBtn.disabled = busy;
 
             const model = root.querySelector('[data-model]');
             if (document.activeElement !== model) model.value = settings.model;
-            model.title = settings.model || route.model || '沿用默认型号，或输入模型名称';
-            model.placeholder = route.model ? `默认：${route.model}` : '沿用默认型号，或输入模型名称';
+            model.title = settings.model || route.model || 'Use the default model or enter a model name';
+            model.placeholder = route.model ? `Default: ${route.model}` : 'Use the default model or enter a model name';
             model.disabled = busy || !route.supported;
             const rewritePicker = root.querySelector('[data-model-picker]');
             const rewriteLoading = requests.has(`${seq}:rewrite`);
             const rewriteModelItems = route.models.length || route.canFetch
-                ? [{ value: '', label: '沿用默认模型（不单独指定）', sub: '' }, ...route.models.map(m => ({ value: m.id, label: m.id, sub: m.label !== m.id ? m.label : '' }))]
+                ? [{ value: '', label: 'Use default model (no override)', sub: '' }, ...route.models.map(m => ({ value: m.id, label: m.id, sub: m.label !== m.id ? m.label : '' }))]
                 : [];
-            if (rewriteLoading) rewriteModelItems.push({ value: '__auto_rewrite_loading__', label: '正在读取此 API 的模型…', disabled: true });
+            if (rewriteLoading) rewriteModelItems.push({ value: '__auto_rewrite_loading__', label: 'Loading models for this API…', disabled: true });
             else if (!route.catalogLoaded && root.dataset.modelsMessage) rewriteModelItems.push({ value: '__auto_rewrite_status__', label: root.dataset.modelsMessage, disabled: true });
             rewritePicker.dataset.items = JSON.stringify(rewriteModelItems);
             rewritePicker.dataset.value = settings.model;
@@ -542,14 +542,14 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
             rewriteRefreshBtn.classList.toggle('is-loading', rewriteLoading);
             rewriteRefreshBtn.querySelector('i').classList.toggle('fa-spin', rewriteLoading);
             root.querySelector('[data-model-hint]').textContent = route.error || (!route.supported
-                ? '模型选择支持聊天补全 API；未指定时仍沿用当前连接。'
+                ? 'Model selection supports the Chat Completion API. If unspecified, the current connection is used.'
                 : root.dataset.modelsMessage || '');
-            root.querySelector('[data-route-summary]').textContent = route.error || settings.model || route.model || '跟随当前模型';
+            root.querySelector('[data-route-summary]').textContent = route.error || settings.model || route.model || 'Use current model';
         }
         if (bar) bar.querySelector('[data-auto]').checked = settings.auto;
         if (settingsLauncher) {
             settingsLauncher.dataset.auto = String(settings.auto);
-            settingsLauncher.title = `正文重写设置 · 自动重写${settings.auto ? '已开启' : '已关闭'}`;
+            settingsLauncher.title = `Reply Rewrite settings · Auto Rewrite${settings.auto ? 'On' : 'Off'}`;
         }
     };
     const openSettings = () => {
@@ -557,10 +557,10 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         dialog = document.createElement('dialog');
         dialog.className = 'auto-rewrite-dialog';
         dialog.id = 'auto-rewrite-settings-dialog';
-        dialog.setAttribute('aria-label', '正文重写设置');
+        dialog.setAttribute('aria-label', 'Reply Rewrite settings');
         const heading = document.createElement('div');
         heading.className = 'auto-rewrite-dialog-heading';
-        heading.innerHTML = '<div><h3>重写设置</h3></div><button type="button" class="auto-rewrite-icon-button" aria-label="关闭设置"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+        heading.innerHTML = '<div><h3>Rewrite settings</h3></div><button type="button" class="auto-rewrite-icon-button" aria-label="Close settings"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
         const form = controls();
         const activeDialog = dialog;
         let backdropPressed = false;
@@ -599,24 +599,24 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         const root = document.createElement('div');
         root.className = 'auto-rewrite-actions';
         root.setAttribute('role', 'group');
-        root.setAttribute('aria-label', '正文重写');
+        root.setAttribute('aria-label', 'Reply Rewrite');
         root.innerHTML = `<div class="auto-rewrite-row"><div class="auto-rewrite-main">
-            <button type="button" class="auto-rewrite-primary" data-rewrite><i class="fa-solid fa-pen-nib" aria-hidden="true"></i><span>重写正文</span></button>
-            <button type="button" class="auto-rewrite-quick-trigger" data-quick-toggle aria-expanded="false" title="展开或收起本轮即时修改意见"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>即时意见</span><span class="auto-rewrite-quick-dot" data-quick-dot hidden></span></button>
+            <button type="button" class="auto-rewrite-primary" data-rewrite><i class="fa-solid fa-pen-nib" aria-hidden="true"></i><span>Rewrite reply</span></button>
+            <button type="button" class="auto-rewrite-quick-trigger" data-quick-toggle aria-expanded="false" title="Show or hide instructions for this rewrite"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>Quick instructions</span><span class="auto-rewrite-quick-dot" data-quick-dot hidden></span></button>
             <div class="auto-rewrite-meta" hidden>
                 <i class="fa-solid fa-circle-notch auto-rewrite-indicator" aria-hidden="true" hidden></i>
                 <span data-caption role="status"></span><span class="auto-rewrite-time" data-time></span>
             </div>
-            <button type="button" data-jump><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>查看原稿</span></button>
+            <button type="button" data-jump><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>View original</span></button>
         </div>
         <div class="auto-rewrite-buttons">
-            <label class="auto-rewrite-quick-toggle" title="生成结束后自动重写一次"><input type="checkbox" role="switch" aria-label="自动重写" data-auto><span>自动重写</span></label>
-            <button type="button" class="auto-rewrite-icon-button" data-settings title="重写设置" aria-label="重写设置" aria-haspopup="dialog"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
+            <label class="auto-rewrite-quick-toggle" title="Automatically rewrite once generation finishes"><input type="checkbox" role="switch" aria-label="Auto Rewrite" data-auto><span>Auto Rewrite</span></label>
+            <button type="button" class="auto-rewrite-icon-button" data-settings title="Rewrite settings" aria-label="Rewrite settings" aria-haspopup="dialog"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
         </div></div>
         <div class="auto-rewrite-quick-box" data-quick-box hidden>
-            <textarea class="auto-rewrite-quick-input" rows="1" placeholder="输入即时修改意见…（Ctrl+Enter 立即重写）" aria-label="即时修改意见" data-quick-input></textarea>
-            <button type="button" class="auto-rewrite-quick-mode" data-quick-mode data-mode="append" title="点击切换：追加到常驻意见末尾 / 仅使用本条即时意见">追加</button>
-            <button type="button" class="auto-rewrite-primary auto-rewrite-quick-run" data-quick-run title="按当前即时修改意见立即重写"><i class="fa-solid fa-play" aria-hidden="true"></i><span>立即重写</span></button>
+            <textarea class="auto-rewrite-quick-input" rows="1" placeholder="Enter instructions for this rewrite… (Ctrl+Enter to rewrite now)" aria-label="Quick instructions" data-quick-input></textarea>
+            <button type="button" class="auto-rewrite-quick-mode" data-quick-mode data-mode="append" title="Click to switch between appending to always-on instructions and using only these quick instructions">Append</button>
+            <button type="button" class="auto-rewrite-primary auto-rewrite-quick-run" data-quick-run title="Rewrite now using the current quick instructions"><i class="fa-solid fa-play" aria-hidden="true"></i><span>Rewrite now</span></button>
         </div>`;
         const quickInput = root.querySelector('[data-quick-input]');
         const resizeQuickInput = () => {
@@ -703,11 +703,11 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         const button = bar.querySelector('[data-rewrite]');
         button.hidden = view.busy;
         button.disabled = view.busy || view.waiting || !view.canRewrite;
-        button.querySelector('span').textContent = view.link ? '再写一版' : '重写正文';
+        button.querySelector('span').textContent = view.link ? 'Rewrite again' : 'Rewrite reply';
         button.classList.toggle('auto-rewrite-primary', !view.link);
         button.title = view.waiting
-            ? '等待保存完成后自动开始重写'
-            : ((view.blocker && view.blocker !== '正在保存聊天') ? view.blocker : view.composerBusy ? '请先发送或清空输入框中的草稿与附件' : `重写当前第 ${view.reply.swipeId + 1} 版`);
+            ? 'Waiting for the save to finish before rewriting'
+            : ((view.blocker && view.blocker !== 'Saving chat') ? view.blocker : view.composerBusy ? 'Send or clear the draft and attachments in the input box first' : `Rewrite current version ${view.reply.swipeId + 1}`);
 
         // This status is optional on upstream SillyTavern. Its label is replaced
         // per request, so the label from the initial reply cannot enter this row.
@@ -720,12 +720,12 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
             inlineNetworkLabel = networkLabel;
         }
         const networkPhase = networkLabel?.textContent;
-        const phase = networkPhase === '请求已发出，等待上游响应' ? '等待模型响应' : networkPhase;
+        const phase = networkPhase === 'Request sent; waiting for provider response' ? 'Waiting for model response' : networkPhase;
         const caption = view.busy
-            ? phase ? `重写 · ${phase}` : view.receiving ? '正在重写' : view.status
+            ? phase ? `Rewrite · ${phase}` : view.receiving ? 'Rewriting' : view.status
             : view.waiting
-                ? (view.waitingReason === '正在保存聊天' ? '等待保存完成，随后自动重写…' : '等待当前操作完成，随后自动重写…')
-                : view.blocker || (view.link?.original ? '原稿' : view.stopped ? '已停止，重写稿已保留' : view.link ? '重写稿' : '');
+                ? (view.waitingReason === 'Saving chat' ? 'Waiting for the save to finish, then starting Auto Rewrite…' : 'Waiting for the current operation to finish, then starting Auto Rewrite…')
+                : view.blocker || (view.link?.original ? 'Original' : view.stopped ? 'Stopped; rewrite kept' : view.link ? 'Rewrite' : '');
         const meta = bar.querySelector('.auto-rewrite-meta');
         meta.hidden = !caption;
         meta.dataset.passive = String(!view.busy && !view.waiting && !view.blocker && !view.stopped);
@@ -736,9 +736,9 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         const jump = bar.querySelector('[data-jump]');
         jump.hidden = view.busy ? !view.canBrowse : !view.link;
         jump.disabled = !view.busy && !view.idle;
-        jump.querySelector('span').textContent = view.busy ? '版本' : view.link?.label ?? '查看原稿';
+        jump.querySelector('span').textContent = view.busy ? 'Versions' : view.link?.label ?? 'View original';
         jump.querySelector('i').className = `fa-solid ${view.busy ? 'fa-book-open' : 'fa-clock-rotate-left'}`;
-        jump.title = view.busy ? '查看历史版本，后台继续重写' : '切换正文版本';
+        jump.title = view.busy ? 'View version history while rewriting continues in the background' : 'Switch reply version';
         bar.querySelector('[data-auto]').checked = getSettings().auto;
         const quick = view.quick ?? { text: '', mode: 'append', open: false };
         const quickOpen = Boolean(quick.open) && !view.busy;
@@ -763,34 +763,34 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
         const quickModeBtn = bar.querySelector('[data-quick-mode]');
         const isReplace = quick.mode === 'replace';
         quickInput.placeholder = isReplace
-            ? '仅用模式：请填写本轮修改意见…（Ctrl+Enter 重写）'
-            : '输入即时修改意见…（Ctrl+Enter 立即重写）';
+            ? 'Replace mode: enter instructions for this rewrite… (Ctrl+Enter to rewrite)'
+            : 'Enter instructions for this rewrite… (Ctrl+Enter to rewrite now)';
         quickModeBtn.dataset.mode = isReplace ? 'replace' : 'append';
-        quickModeBtn.textContent = isReplace ? '仅用' : '追加';
+        quickModeBtn.textContent = isReplace ? 'Replace' : 'Append';
         quickModeBtn.title = isReplace
-            ? '当前：仅用（只发送这条即时意见，跳过常驻意见库）。点击切换为「追加」'
-            : '当前：追加（保留常驻意见，并把这条即时意见以最高优先级附在末尾）。点击切换为「仅用」';
+            ? 'Current: Replace (send only these quick instructions and skip the always-on library). Click to switch to "Append".'
+            : 'Current: Append (keep always-on instructions and append these quick instructions with highest priority). Click to switch to "Replace".';
         quickModeBtn.disabled = view.busy;
         const quickRunBtn = bar.querySelector('[data-quick-run]');
         const needText = isReplace && !hasQuickText;
         quickRunBtn.disabled = view.busy || view.waiting || !view.canRewrite || needText;
         quickRunBtn.title = needText
-            ? '「仅用」模式下请先输入即时修改意见'
-            : (view.waiting ? '等待保存完成后自动开始重写' : ((view.blocker && view.blocker !== '正在保存聊天') ? view.blocker : view.composerBusy ? '请先发送或清空输入框中的草稿与附件' : '按当前即时修改意见立即重写（Ctrl+Enter）'));
+            ? 'Enter quick instructions first when using Replace mode'
+            : (view.waiting ? 'Waiting for the save to finish before rewriting' : ((view.blocker && view.blocker !== 'Saving chat') ? view.blocker : view.composerBusy ? 'Send or clear the draft and attachments in the input box first' : 'Rewrite now using the current quick instructions（Ctrl+Enter）'));
         const timing = view.timing;
         const time = bar.querySelector('[data-time]');
         const elapsed = timing ? duration((timing.finishedAt ?? Date.now()) - timing.rewriteStartedAt) : '';
         time.hidden = !view.busy || !elapsed;
         if (time.textContent !== elapsed) time.textContent = elapsed;
         const route = getRouting();
-        const rewriteText = route.error || `${route.label} · ${route.model || '默认模型'}`;
+        const rewriteText = route.error || `${route.label} · ${route.model || 'default model'}`;
         const swipeCount = view.reply.message.swipes?.length || 1;
         meta.title = [
-            `第 ${view.reply.swipeId + 1}/${swipeCount} 版`,
+            `Version ${view.reply.swipeId + 1}/${swipeCount}`,
             networkPhase || caption,
-            elapsed && `重写用时 ${elapsed}`,
+            elapsed && `Rewrite time ${elapsed}`,
             networkLabel?.nextElementSibling?.textContent.replace(/^ · [^·]+(?: · |$)/, ''),
-            `重写模型：${rewriteText}`,
+            `Rewrite model: ${rewriteText}`,
         ].filter(Boolean).join('\n');
         if (view.busy && !clock) clock = setInterval(refresh, 1000);
         if (!view.busy && clock) { clearInterval(clock); clock = null; }
@@ -802,7 +802,7 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
             settingsEntry = document.createElement('div');
             settingsEntry.id = 'auto-rewrite-settings-entry';
             settingsEntry.className = 'extension_container auto-rewrite-entry';
-            settingsEntry.innerHTML = '<span class="auto-rewrite-entry-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span><span class="auto-rewrite-entry-title">正文重写</span><button type="button" class="menu_button auto-rewrite-entry-button" aria-label="打开正文重写设置" aria-haspopup="dialog" aria-expanded="false" aria-controls="auto-rewrite-settings-dialog"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>设置</span></button>';
+            settingsEntry.innerHTML = '<span class="auto-rewrite-entry-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span><span class="auto-rewrite-entry-title">Reply Rewrite</span><button type="button" class="menu_button auto-rewrite-entry-button" aria-label="Open Reply Rewrite settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="auto-rewrite-settings-dialog"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Settings</span></button>';
             settingsEntry.querySelector('button').addEventListener('click', openSettings);
             settingsTarget.append(settingsEntry);
         }
@@ -812,11 +812,11 @@ export function createRewriteUI({ getSettings, getView, onVersions, getRouting, 
             settingsLauncher.type = 'button';
             settingsLauncher.id = 'auto-rewrite-settings-menu';
             settingsLauncher.className = 'list-group-item flex-container flexGap5';
-            settingsLauncher.setAttribute('aria-label', '打开正文重写设置');
+            settingsLauncher.setAttribute('aria-label', 'Open Reply Rewrite settings');
             settingsLauncher.setAttribute('aria-haspopup', 'dialog');
             settingsLauncher.setAttribute('aria-expanded', 'false');
             settingsLauncher.setAttribute('aria-controls', 'auto-rewrite-settings-dialog');
-            settingsLauncher.innerHTML = '<i class="fa-solid fa-sliders extensionsMenuExtensionButton" aria-hidden="true"></i><span>重写设置</span>';
+            settingsLauncher.innerHTML = '<i class="fa-solid fa-sliders extensionsMenuExtensionButton" aria-hidden="true"></i><span>Rewrite settings</span>';
             settingsLauncher.addEventListener('click', openSettings);
             toolsMenu.append(settingsLauncher);
         }
